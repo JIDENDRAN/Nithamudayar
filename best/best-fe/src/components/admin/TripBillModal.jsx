@@ -1413,11 +1413,12 @@ export default function TripBillModal({ isOpen, onClose, booking, settings, cars
                               </div>
 
                               {/* QR Code */}
-                              <div className="shrink-0 flex flex-col items-center bg-white p-1 rounded-lg border border-[#edeae1] shadow-sm">
+                              <div className="shrink-0 flex flex-col items-center bg-white p-1.5 rounded-lg border border-[#edeae1] shadow-sm">
                                 <img
-                                  src="/payment_qr.jpg"
+                                  src="/payment_qr.png"
                                   alt="Payment QR Code"
-                                  className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded"
+                                  className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
+                                  style={{ imageRendering: 'pixelated' }}
                                 />
                                 <span className="text-[7.5px] font-bold text-[#10194E] mt-0.5 tracking-tight uppercase">
                                   Scan to Pay

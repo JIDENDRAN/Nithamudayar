@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import { NITHAM_LOGO_BASE64 } from '../assets/logoBase64';
-import { PAYMENT_QR_FULL_BASE64 } from '../assets/paymentQrBase64';
+import { PAYMENT_QR_FULL_BASE64, PAYMENT_QR_CODE_BASE64 } from '../assets/paymentQrBase64';
 
 /**
  * Converts numbers into formal Indian Currency format (e.g. Rupees Eight Thousand Six Hundred and Fifty Only)
@@ -455,7 +455,7 @@ function renderBillDocument(d, billData, calculations, settings) {
 
   d.setFillColor(255, 255, 255);
   d.setDrawColor(...goldPrimary);
-  d.roundedRect(tableX + 4, summaryY + 20.5, 60, 7.5, 1, 1, 'FD');
+  d.roundedRect(tableX + 4, summaryY + 20.5, 56, 7.5, 1, 1, 'FD');
   d.setTextColor(...navyDark);
   d.setFont('helvetica', 'bold');
   d.setFontSize(7.5);
@@ -466,18 +466,18 @@ function renderBillDocument(d, billData, calculations, settings) {
   d.setFontSize(6.5);
   d.text('Scan QR via GPay / PhonePe / Paytm', tableX + 4, summaryY + 33);
 
-  // QR Code Box on the right of the settlement section
-  const qrBoxX = tableX + 68;
-  const qrBoxY = summaryY + 3.5;
-  const qrBoxW = 24;
-  const qrBoxH = 31;
+  // QR Code Box on the right of the settlement section (enlarged & crisp for reliable print scanning)
+  const qrBoxX = tableX + 63;
+  const qrBoxY = summaryY + 2;
+  const qrBoxW = 30;
+  const qrBoxH = 34;
   d.setFillColor(255, 255, 255);
   d.setDrawColor(...borderCream);
   d.roundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 1, 1, 'FD');
 
   if (PAYMENT_QR_FULL_BASE64) {
     try {
-      d.addImage(PAYMENT_QR_FULL_BASE64, 'PNG', qrBoxX + 2, qrBoxY + 2, 20, 20);
+      d.addImage(PAYMENT_QR_FULL_BASE64, 'PNG', qrBoxX + 2, qrBoxY + 1.5, 26, 26);
     } catch (e) {
       console.warn('QR image draw error:', e);
     }
@@ -641,7 +641,7 @@ function createCanvasRenderer(ctx, scale, logoImg, qrImg) {
     updateFont() {
       // 1 pt in millimeters = 0.352778. At scale s, pixel size = pt * 0.352778 * s
       const px = Math.round(this.ptSize * 0.352778 * s);
-      ctx.font = `${this.fontStyle} ${this.fontWeight} ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+      ctx.font = `${this.fontStyle} ${this.fontWeight} ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     },
     rect(x, y, w, h, style) {
       if (style === 'F' || style === 'FD') {
@@ -693,21 +693,45 @@ function createCanvasRenderer(ctx, scale, logoImg, qrImg) {
       ctx.textBaseline = 'alphabetic';
       const textStr = String(str ?? '');
       if (options?.maxWidth) {
-        ctx.fillText(textStr, x * s, y * s, options.maxWidth * s);
+        // Match jsPDF's word-wrapping behavior for maxWidth
+        const maxPx = options.maxWidth * s;
+        const lineHeight = this.ptSize * 0.352778 * 1.15 * s;
+        const words = textStr.split(/\s+/);
+        const lines = [];
+        let currentLine = '';
+        for (let i = 0; i < words.length; i++) {
+          const testLine = currentLine ? `${currentLine} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxPx && currentLine) {
+            lines.push(currentLine);
+            currentLine = words[i];
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine) lines.push(currentLine);
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, x * s, (y * s) + (idx * lineHeight));
+        });
       } else {
         ctx.fillText(textStr, x * s, y * s);
       }
     },
     addImage(src, type, x, y, w, h) {
-      const imgToDraw = (src && (src === PAYMENT_QR_FULL_BASE64 || src === PAYMENT_QR_CODE_BASE64 || String(src).includes('image/jpeg'))) ? qrImg : logoImg;
+      const isQr = Boolean(src && (src === PAYMENT_QR_FULL_BASE64 || src === PAYMENT_QR_CODE_BASE64 || String(src).includes('image/jpeg')));
+      const imgToDraw = isQr ? qrImg : logoImg;
       if (imgToDraw && (imgToDraw.complete || imgToDraw.naturalWidth > 0)) {
         const dx = Math.round(x * s);
         const dy = Math.round(y * s);
         const dw = Math.round(w * s);
         const dh = Math.round(h * s);
         ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        if (isQr) {
+          // Keep QR modules razor-sharp with zero anti-aliasing blur for printouts
+          ctx.imageSmoothingEnabled = false;
+        } else {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+        }
         ctx.drawImage(imgToDraw, dx, dy, dw, dh);
         ctx.restore();
       }
