@@ -1122,7 +1122,7 @@ export default function TripBillModal({ isOpen, onClose, booking, settings, cars
                                   Premium Luxury Fleets • Sedan • SUV • Innova Crysta • Force Tempo Traveller • Urbania •
                                 </p>
                                 <p className="text-[9px] text-[#E8C148] font-semibold leading-tight">
-                                  Melavasthachavadi, Abinaya Grand Air force, Pudukkottai Road, Thanjavur - 613005
+                                  Kelavasthachavadi Rajamal Grand Pudhu Road, Pattukottai Bypass Road Thanjavur - 614904.
                                 </p>
                                 <p className="text-[9.5px] text-[#E8C148] font-extrabold leading-tight">
                                   Call: +91 96261 16405 / +91 98941 16405
